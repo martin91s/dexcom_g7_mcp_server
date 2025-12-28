@@ -136,25 +136,28 @@ async def mcp_endpoint(request: dict):
                 
             elif tool_name == "get_glucose_history":
                 hours = arguments.get("hours", 6)
-                readings = dexcom_client.get_glucose_readings(minutes=hours*60, max_count=20)
+                readings = dexcom_client.get_glucose_readings(minutes=hours*60)
                 
-                if not readings:
-                    result_text = f"No glucose readings found for the last {hours} hours."
-                else:
-                    lines = [f"📊 Last {hours}h glucose readings:"]
-                    for i, reading in enumerate(readings[:10]):
-                        mmol_value = mg_to_mmol(reading.value)
-                        lines.append(
-                            f"{i+1}. {reading.datetime.strftime('%Y-%m-%d %H:%M:%S')} - "
-                            f"{reading.value} mg/dL ({mmol_value} mmol/L) [{reading.trend_description}]"
-                        )
-                    result_text = "\n".join(lines)
-                
+                history = []
+                for reading in readings:
+                    history.append({
+                        "timestamp": reading.datetime.strftime('%Y-%m-%d %H:%M:%S'),
+                        "value_mg_dl": reading.value,
+                        "value_mmol_l": mg_to_mmol(reading.value),
+                        "trend": reading.trend_description,
+                    })
+
                 return {
                     "jsonrpc": "2.0",
                     "id": req_id,
                     "result": {
-                        "content": [{"type": "text", "text": result_text}]
+                        "content": [{
+                            "type": "json",
+                            "json": {
+                                "hours": hours,
+                                "readings": history,
+                            },
+                        }]
                     }
                 }
                 
