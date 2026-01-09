@@ -9,9 +9,9 @@ from pydexcom import Dexcom
 
 # Configuration
 DEXCOM_USERNAME = os.getenv("DEXCOM_USERNAME", "")
-DEXCOM_PASSWORD = os.getenv("DEXCOM_PASSWORD", "") 
+DEXCOM_PASSWORD = os.getenv("DEXCOM_PASSWORD", "")
 DEXCOM_REGION = os.getenv("DEXCOM_REGION", "us")
-HTTP_PORT = int(os.getenv("HTTP_PORT", "8007"))
+PORT = int(os.getenv("PORT", os.getenv("HTTP_PORT", "8007")))
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
@@ -46,10 +46,10 @@ def mg_to_mmol(mg_value: float) -> float:
 @app.post("/")
 async def mcp_endpoint(request: dict):
     """Main MCP endpoint"""
-    
+
     method = request.get("method")
     req_id = request.get("id")
-    
+
     if method == "initialize":
         return {
             "jsonrpc": "2.0",
@@ -65,10 +65,10 @@ async def mcp_endpoint(request: dict):
                 }
             }
         }
-    
+
     elif method == "tools/list":
         return {
-            "jsonrpc": "2.0", 
+            "jsonrpc": "2.0",
             "id": req_id,
             "result": {
                 "tools": [
@@ -83,7 +83,7 @@ async def mcp_endpoint(request: dict):
                     },
                     {
                         "name": "get_glucose_history",
-                        "description": "Get glucose history for specified hours", 
+                        "description": "Get glucose history for specified hours",
                         "inputSchema": {
                             "type": "object",
                             "properties": {
@@ -99,7 +99,7 @@ async def mcp_endpoint(request: dict):
                 ]
             }
         }
-        
+
     elif method == "tools/call":
         if not dexcom_client:
             return {
@@ -110,22 +110,22 @@ async def mcp_endpoint(request: dict):
                     "message": "Dexcom client not initialized"
                 }
             }
-            
+
         params = request.get("params", {})
         tool_name = params.get("name")
         arguments = params.get("arguments", {})
-        
+
         try:
             if tool_name == "get_current_glucose":
                 reading = dexcom_client.get_latest_glucose_reading()
                 mmol_value = mg_to_mmol(reading.value)
-                
+
                 result_text = (
                     f"🩸 Current Glucose: {reading.value} mg/dL ({mmol_value} mmol/L)\n"
-                    f"📈 Trend: {reading.trend_description}\n" 
+                    f"📈 Trend: {reading.trend_description}\n"
                     f"⏰ Time: {reading.datetime.strftime('%Y-%m-%d %H:%M:%S')}"
                 )
-                
+
                 return {
                     "jsonrpc": "2.0",
                     "id": req_id,
@@ -133,11 +133,11 @@ async def mcp_endpoint(request: dict):
                         "content": [{"type": "text", "text": result_text}]
                     }
                 }
-                
+
             elif tool_name == "get_glucose_history":
                 hours = arguments.get("hours", 6)
                 readings = dexcom_client.get_glucose_readings(minutes=hours*60)
-                
+
                 history = []
                 for reading in readings:
                     history.append({
@@ -160,7 +160,7 @@ async def mcp_endpoint(request: dict):
                         }]
                     }
                 }
-                
+
         except Exception as e:
             return {
                 "jsonrpc": "2.0",
@@ -170,7 +170,7 @@ async def mcp_endpoint(request: dict):
                     "message": f"Error executing tool: {str(e)}"
                 }
             }
-    
+
     return {
         "jsonrpc": "2.0",
         "id": req_id,
@@ -181,5 +181,5 @@ async def mcp_endpoint(request: dict):
     }
 
 if __name__ == "__main__":
-    logger.info(f"Starting Dexcom MCP HTTP server on port {HTTP_PORT}")
-    uvicorn.run(app, host="0.0.0.0", port=HTTP_PORT)
+    logger.info(f"Starting Dexcom MCP HTTP server on port {PORT}")
+    uvicorn.run(app, host="0.0.0.0", port=PORT)
