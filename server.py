@@ -5,12 +5,15 @@ from fastapi.middleware.cors import CORSMiddleware
 import uvicorn
 import os
 import logging
+from datetime import timezone
+from zoneinfo import ZoneInfo
 from pydexcom import Dexcom
 
 # Configuration
 DEXCOM_USERNAME = os.getenv("DEXCOM_USERNAME", "")
 DEXCOM_PASSWORD = os.getenv("DEXCOM_PASSWORD", "")
 DEXCOM_REGION = os.getenv("DEXCOM_REGION", "us")
+DEXCOM_TIME_ZONE = os.getenv("DEXCOM_TIME_ZONE", "Europe/London")
 PORT = int(os.getenv("PORT", os.getenv("HTTP_PORT", "8007")))
 
 logging.basicConfig(level=logging.INFO)
@@ -42,6 +45,12 @@ if DEXCOM_USERNAME and DEXCOM_PASSWORD:
 def mg_to_mmol(mg_value: float) -> float:
     """Convert mg/dL to mmol/L"""
     return round(mg_value * 0.0555, 2)
+
+def reading_timestamp(reading_datetime) -> str:
+    """Return a timezone-aware UTC timestamp for downstream clients."""
+    if reading_datetime.tzinfo is None:
+        reading_datetime = reading_datetime.replace(tzinfo=ZoneInfo(DEXCOM_TIME_ZONE))
+    return reading_datetime.astimezone(timezone.utc).isoformat()
 
 @app.post("/")
 async def mcp_endpoint(request: dict):
@@ -123,7 +132,7 @@ async def mcp_endpoint(request: dict):
                 result_text = (
                     f"🩸 Current Glucose: {reading.value} mg/dL ({mmol_value} mmol/L)\n"
                     f"📈 Trend: {reading.trend_description}\n"
-                    f"⏰ Time: {reading.datetime.strftime('%Y-%m-%d %H:%M:%S')}"
+                    f"⏰ Time: {reading_timestamp(reading.datetime)}"
                 )
 
                 return {
@@ -141,7 +150,7 @@ async def mcp_endpoint(request: dict):
                 history = []
                 for reading in readings:
                     history.append({
-                        "timestamp": reading.datetime.strftime('%Y-%m-%d %H:%M:%S'),
+                        "timestamp": reading_timestamp(reading.datetime),
                         "value_mg_dl": reading.value,
                         "value_mmol_l": mg_to_mmol(reading.value),
                         "trend": reading.trend_description,
