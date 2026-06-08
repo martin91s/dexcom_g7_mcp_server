@@ -63,6 +63,7 @@ mcp-compose up dexcom
 | `DEXCOM_USERNAME` | Your Dexcom account username | - | Yes |
 | `DEXCOM_PASSWORD` | Your Dexcom account password | - | Yes |
 | `DEXCOM_REGION` | Dexcom region (`us` or `ous`) | `us` | No |
+| `DEXCOM_TIME_ZONE` | Timezone used when Dexcom returns naive datetimes | `Europe/London` | No |
 | `HTTP_PORT` | HTTP server port | `8007` | No |
 
 **Note**: For users outside the US, set `DEXCOM_REGION=ous` (Outside US).
@@ -79,7 +80,7 @@ Retrieves the most recent glucose reading from your Dexcom G7.
 ```
 🩸 Current Glucose: 120 mg/dL (6.66 mmol/L)
 📈 Trend: Steady
-⏰ Time: 2024-01-15 14:30:00
+⏰ Time: 2024-01-15T14:30:00+00:00
 ```
 
 ### `get_glucose_history`
@@ -92,9 +93,9 @@ Retrieves historical glucose readings for a specified time period.
 **Example Response**:
 ```
 📊 Last 6h glucose readings:
-1. 2024-01-15 14:30:00 - 120 mg/dL (6.66 mmol/L) [Steady]
-2. 2024-01-15 14:25:00 - 118 mg/dL (6.55 mmol/L) [Steady]
-3. 2024-01-15 14:20:00 - 115 mg/dL (6.39 mmol/L) [Slowly Rising]
+1. 2024-01-15T14:30:00+00:00 - 120 mg/dL (6.66 mmol/L) [Steady]
+2. 2024-01-15T14:25:00+00:00 - 118 mg/dL (6.55 mmol/L) [Steady]
+3. 2024-01-15T14:20:00+00:00 - 115 mg/dL (6.39 mmol/L) [Slowly Rising]
 ...
 ```
 
